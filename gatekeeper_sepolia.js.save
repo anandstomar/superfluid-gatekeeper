@@ -1,0 +1,86 @@
+const { exec } = require("child_process");
+
+// --- 🔧 CONFIGURATION ---
+
+// Superfluid Subgraph for Sepolia (The Public Data Index)
+const SUBGRAPH_URL = "https://subgraph-endpoints.superfluid.dev/eth-sepolia/protocol-v1";
+
+// Your Addresses (Lowercased to match the Index ID format)
+const TOKEN_ADDRESS = "0x88271d333c72e51516b67f5567c728e702b3eee8"; 
+const USER_WALLET = "0xc5467130b6839cc944315690ffbb076ae13ea570"; 
+const PI_WALLET = "0x1737f839e1ea79c3dfa891b24b6669b87985a247"; 
+const USER_MAC = "BE:F4:D4:41:AA:69"; 
+
+async function main() {
+    console.log("👮 Gatekeeper Active (API Mode).");
+    console.log("   > Monitoring Stream via Subgraph...");
+    console.log(`   > User: ${USER_WALLET}`);
+    console.log(`   > Pi:   ${PI_WALLET}`);
+
+    // Loop forever
+    setInterval(async () => {
+        try {
+            const flowRate = await checkStream();
+
+            if (flowRate > 0) {
+                process.stdout.write(`\r✅ Stream ACTIVE! Rate: ${flowRate} | Status: OPENING   `);
+                allowInternet(USER_MAC);
+            } else {
+                process.stdout.write(`\r❌ Stream STOPPED. Rate: 0        | Status: BLOCKING  `);
+                blockInternet(USER_MAC);
+            }
+        } catch (error) {
+            process.stdout.write(`\r⚠️ API Error: ${error.message.substring(0, 30)}...        `);
+        }
+    }, 5000); // Check every 5 seconds
+}
+
+async function checkStream() {
+    // We construct the unique ID for the stream: Token-Sender-Receiver
+    const streamID = `${TOKEN_ADDRESS}-${USER_WALLET}-${PI_WALLET}`;
+
+    // GraphQL Query
+    const query = `
+    {
+        flow(id: "${streamID}") {
+            flowRate
+        }
+    }
+    `;
+
+    // Make the HTTP Request (No Ethers, No RPC!)
+    const response = await fetch(SUBGRAPH_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query })
+    });
+
+    const result = await response.json();
+
+    // If stream exists, return flowRate, otherwise return 0
+    if (result.data && result.data.flow) {
+        return Number(result.data.flow.flowRate);
+    } else {
+        return 0;
+    }
+}
+
+// --- FIREWALL FUNCTIONS ---
+function allowInternet(mac) {
+    exec(`sudo iptables -C FORWARD -m mac --mac-source ${mac} -j ACCEPT`, (err) => {
+        if (err) {
+            exec(`sudo iptables -I FORWARD 1 -m mac --mac-source ${mac} -j ACCEPT`);
+            exec(`sudo iptables -I FORWARD 1 -m state --state ESTABLISHED,RELATED -j ACCEPT`);
+        }
+    });
+}
+
+function blockInternet(mac) {
+    exec(`sudo iptables -C FORWARD -m mac --mac-source ${mac} -j ACCEPT`, (err) => {
+        if (!err) {
+            exec(`sudo iptables -D FORWARD -m mac --mac-source ${mac} -j ACCEPT`);
+        }
+    });
+}
+
+main();

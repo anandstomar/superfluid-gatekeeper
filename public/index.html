@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DePIN Node | Superfluid Gatekeeper</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --input-bg: #334155;
+            --accent: #10b981; /* Emerald Green */
+            --accent-hover: #059669;
+            --danger: #ef4444;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border: #334155;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 550px;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 0.875rem;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        /* --- STATUS INDICATORS --- */
+        .status-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .status-item {
+            background: rgba(255,255,255,0.03);
+            padding: 15px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .status-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+            display: block;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 12px;
+            border-radius: 9999px;
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+
+        .badge.active { background: rgba(16, 185, 129, 0.2); color: var(--accent); border: 1px solid rgba(16, 185, 129, 0.3); }
+        .badge.blocked { background: rgba(239, 68, 68, 0.2); color: var(--danger); border: 1px solid rgba(239, 68, 68, 0.3); }
+
+        .pulse {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: currentColor;
+            margin-right: 8px;
+            box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+            animation: pulse-green 2s infinite;
+        }
+
+        .badge.blocked .pulse { animation: none; background-color: var(--danger); }
+
+        .flow-rate {
+            grid-column: span 2;
+            background: linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.02) 100%);
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            margin-top: 15px;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .flow-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-main);
+            display: block;
+            margin-top: 5px;
+        }
+
+        /* --- FORMS --- */
+        .form-group { margin-bottom: 15px; }
+
+        label {
+            display: block;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--input-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-main);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background-color: var(--accent);
+            color: #064e3b;
+            border: none;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.1s, background-color 0.2s;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            background-color: var(--accent-hover);
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        @keyframes pulse-green {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .mac-display {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-align: center;
+            margin-top: 10px;
+            opacity: 0.7;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>👮 DePIN Gatekeeper</h1>
+            <p class="subtitle">Superfluid Stream Manager</p>
+        </header>
+
+        <div class="card">
+            <div class="card-header">Network Status</div>
+            
+            <div class="status-grid">
+                <div class="status-item">
+                    <span class="status-label">STREAM STATUS</span>
+                    <div id="streamStatusBadge" class="badge blocked">
+                        <span class="pulse"></span>
+                        <span id="streamStatusText">WAITING</span>
+                    </div>
+                </div>
+
+                <div class="status-item">
+                    <span class="status-label">INTERNET GATE</span>
+                    <div id="netStatusBadge" class="badge blocked">
+                        <span class="pulse"></span>
+                        <span id="netStatus">CLOSED</span>
+                    </div>
+                </div>
+
+                <div class="flow-rate">
+                    <span class="status-label">CURRENT FLOW RATE</span>
+                    <span id="flowRate" class="flow-value">0.000000000000</span>
+                    <span class="status-label" style="margin-top:5px">ETHx / second</span>
+                </div>
+            </div>
+            <div class="mac-display">Target MAC: <span id="displayMac">...</span></div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">Configuration</div>
+            
+            <div class="form-group">
+                <label>User Wallet Address</label>
+                <input type="text" id="userWallet" spellcheck="false">
+            </div>
+            
+            <div class="form-group">
+                <label>Pi Wallet Address (Receiver)</label>
+                <input type="text" id="piWallet" spellcheck="false">
+            </div>
+            
+            <div class="form-group">
+                <label>Allowed Device MAC Address</label>
+                <input type="text" id="userMac" spellcheck="false" placeholder="XX:XX:XX:XX:XX:XX">
+            </div>
+
+            <button onclick="saveConfig()">💾 Save Configuration</button>
+        </div>
+    </div>
+
+    <script>
+        // Load Status every 2 seconds
+        setInterval(fetchStatus, 2000);
+        fetchConfig();
+
+        async function fetchStatus() {
+            try {
+                const res = await fetch('/api/status');
+                const data = await res.json();
+                
+                // Logic for UI updates
+                const isActive = data.flowRate > 0;
+                
+                // Update Stream Badge
+                const streamBadge = document.getElementById('streamStatusBadge');
+                const streamText = document.getElementById('streamStatusText');
+                streamText.innerText = isActive ? "ACTIVE" : "STOPPED";
+                streamBadge.className = isActive ? "badge active" : "badge blocked";
+
+                // Update Internet Badge
+                const netBadge = document.getElementById('netStatusBadge');
+                const netText = document.getElementById('netStatus');
+                netText.innerText = data.firewall.includes("OPEN") ? "OPEN ACCESS" : "BLOCKED";
+                netBadge.className = data.firewall.includes("OPEN") ? "badge active" : "badge blocked";
+                
+                // Update Flow Rate
+             //   document.getElementById('flowRate').innerText = (data.flowRate / 1e18).toFixed(12);
+                 document.getElementById('flowRate').innerText = (data.flowRate / 1e18).toFixed(18);
+                document.getElementById('displayMac').innerText = data.mac;
+
+            } catch (e) { console.error(e); }
+        }
+
+        async function fetchConfig() {
+            const res = await fetch('/api/config');
+            const data = await res.json();
+            document.getElementById('userWallet').value = data.USER_WALLET;
+            document.getElementById('piWallet').value = data.PI_WALLET;
+            document.getElementById('userMac').value = data.USER_MAC;
+        }
+
+        async function saveConfig() {
+            const btn = document.querySelector('button');
+            const originalText = btn.innerText;
+            btn.innerText = "Saving...";
+            
+            const config = {
+                USER_WALLET: document.getElementById('userWallet').value,
+                PI_WALLET: document.getElementById('piWallet').value,
+                USER_MAC: document.getElementById('userMac').value
+            };
+            
+            try {
+                await fetch('/api/config', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(config)
+                });
+                alert("✅ Configuration Saved! \nThe previous user has been disconnected.");
+            } catch (e) {
+                alert("Error saving config");
+            }
+            
+            btn.innerText = originalText;
+        }
+    </script>
+</body>
+</html>
